@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>氢氧化钠与二氧化碳反应微观模拟 - 课堂对比演示版</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --bg-color: #f0f4f8;
+            --panel-bg: #ffffff;
+            --text-color: #2c3e50;
+            
+            /* 粒子颜色及Glow发光特效 */
+            --color-na: #7f8c8d;       /* 灰色 */
+            --glow-na: 0 0 8px rgba(127, 140, 141, 0.6);
+            --color-oh: #e74c3c;       /* 红色 */
+            --glow-oh: 0 0 10px rgba(231, 76, 60, 0.9);
+            --color-co2: #8b5a2b;      /* 棕色 */
+            --glow-co2: 0 0 12px rgba(139, 90, 43, 0.9);
+            --color-co3: #4a90e2;      /* 蓝色 */
+            --glow-co3: 0 0 12px rgba(74, 144, 226, 0.9);
+            --color-h2o: #2ecc71;      /* 绿色 (NaOH模式生成的净水) */
+            --glow-h2o: 0 0 10px rgba(46, 204, 113, 0.8);
+            
+            /* 纯水模式专用颜色 */
+            --color-h2o-bg: #5dade2;   /* 浅蓝色背景水分子 */
+            --glow-h2o-bg: 0 0 6px rgba(93, 173, 226, 0.5);
+            --color-h2co3: #ffb6c1;    /* 淡粉色碳酸分子 */
+            --glow-h2co3: 0 0 14px rgba(255, 182, 193, 0.9);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            color: #1a252f;
+            font-size: 24px;
+        }
+
+        /* 模式切换开关容器 */
+        .mode-switch-container {
+            display: flex;
+            background: #e2e8f0;
+            padding: 4px;
+            border-radius: 30px;
+            margin-bottom: 15px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .mode-btn {
+            padding: 8px 24px;
+            font-size: 15px;
+            font-weight: bold;
+            border: none;
+            background: transparent;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #64748b;
+        }
+
+        .mode-btn.active {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 2px 8px rgba(74, 144, 226, 0.4);
+        }
+
+        /* 化学方程式样式 */
+        .equation-container {
+            background-color: #fff;
+            border-bottom: 4px solid var(--primary-color);
+            padding: 10px 35px;
+            border-radius: 8px;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            letter-spacing: 1px;
+            min-width: 450px;
+            text-align: center;
+        }
+
+        .sub { vertical-align: sub; font-size: 14px; }
+
+        /* 主体布局 */
+        .main-container {
+            display: flex;
+            background: var(--panel-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            width: 900px;
+            height: 480px;
+            overflow: hidden;
+        }
+
+        /* 左侧实验区 */
+        .simulation-area {
+            flex: 2;
+            position: relative;
+            background: #19191e; 
+            border-right: 2px dashed #2d2d35;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 30px;
+            overflow: hidden;
+        }
+
+        /* 图例框 */
+        .legend-box {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.92);
+            border-radius: 8px;
+            padding: 10px 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 20;
+            backdrop-filter: blur(4px);
+        }
+
+        .legend-title {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #111;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 2px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+            display: inline-block;
+        }
+
+        /* 烧杯 */
+        .beaker {
+            width: 320px;
+            height: 350px;
+            border: 6px solid rgba(240, 240, 245, 0.35);
+            border-top: none;
+            border-radius: 0 0 25px 25px;
+            position: relative;
+            background: transparent;
+        }
+
+        .beaker::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: -15px;
+            width: 350px;
+            height: 6px;
+            background-color: rgba(240, 240, 245, 0.35);
+            border-radius: 3px;
+        }
+
+        /* 溶液液体 */
+        .solution {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 250px;
+            background: rgba(52, 152, 219, 0.12);
+            border-radius: 0 0 19px 19px;
+            overflow: hidden;
+        }
+
+        /* 右侧控制面板 */
+        .control-panel {
+            flex: 1;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background-color: #fff;
+        }
+
+        .btn-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button.action-btn {
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-inject {
+            background: linear-gradient(135deg, #a0522d, #8b4513);
+            color: white;
+            box-shadow: 0 4px 12px rgba(139, 69, 19, 0.3);
+        }
+
+        .btn-inject:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(139, 69, 19, 0.4);
+        }
+
+        .btn-inject:disabled {
+            background: #bdc3c7 !important;
+            box-shadow: none !important;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-reset {
+            background-color: #7f8c8d;
+            color: white;
+        }
+
+        .btn-reset:hover { background-color: #95a5a6; }
+
+        /* 数据监视器 */
+        .monitor {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            min-height: 180px;
+        }
+
+        .monitor-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #dee2e6;
+            padding-bottom: 4px;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .data-value {
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 16px;
+        }
+
+        /* 纯水提示框 */
+        .water-tip-box {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #eaf2f8;
+            border-left: 4px solid #5dade2;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #2471a3;
+            line-height: 1.4;
+            font-weight: 500;
+        }
+
+        /* 底部核心对比说明框 */
+        .comparison-board {
+            width: 900px;
+            margin-top: 20px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+            padding: 15px 20px;
+            box-sizing: border-box;
+            border-top: 4px solid #34495e;
+        }
+
+        .board-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .board-row {
+            display: flex;
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            font-size: 14px;
+            align-items: center;
+        }
+
+        .board-row.naoh-row {
+            background-color: #fdf2f2;
+            border-left: 5px solid #e74c3c;
+        }
+
+        .board-row.water-row {
+            background-color: #f4f9fd;
+            border-left: 5px solid #5dade2;
+        }
+
+        .mode-label {
+            font-weight: bold;
+            min-width: 90px;
+            font-size: 14px;
+        }
+
+        .mode-formula {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            font-size: 15px;
+            flex-grow: 1;
+        }
+
+        .mode-desc {
+            color: #555;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* 基础粒子样式 */
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+            user-select: none;
+        }
+
+        /* 粒子发光滤镜样式 */
+        .particle-na { width: 24px; height: 24px; background-color: var(--color-na); box-shadow: var(--glow-na); }
+        .particle-oh { width: 26px; height: 26px; background-color: var(--color-oh); box-shadow: var(--glow-oh); }
+        .particle-co2 { width: 30px; height: 30px; background-color: var(--color-co2); box-shadow: var(--glow-co2); z-index: 10; }
+        .particle-co3 { width: 34px; height: 34px; background-color: var(--color-co3); box-shadow: var(--glow-co3); }
+        .particle-h2o { width: 24px; height: 24px; background-color: var(--color-h2o); box-shadow: var(--glow-h2o); font-size: 10px; }
+        
+        /* 纯水模式特定粒子 */
+        .particle-h2o-bg { width: 22px; height: 22px; background-color: var(--color-h2o-bg); box-shadow: var(--glow-h2o-bg); font-size: 9px; opacity: 0.75; }
+        .particle-h2co3 { 
+            width: 36px; height: 36px; 
+            background-color: var(--color-h2co3); 
+            box-shadow: var(--glow-h2co3); 
+            font-size: 10px; 
+            color: #721c24; 
+            z-index: 12;
+            transition: opacity 3s cubic-bezier(0.4, 0, 1, 1), transform 3s linear;
+        }
+
+        /* 拖尾气流 */
+        .trail-particle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background-color: rgba(139, 90, 43, 0.6);
+            box-shadow: 0 0 10px rgba(139, 90, 43, 0.9);
+            pointer-events: none;
+            z-index: 9;
+            animation: trailFade 0.35s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+        }
+
+        @keyframes trailFade {
+            to { opacity: 0; transform: scale(0.2) translateY(-5px); }
+        }
+
+        /* 白色光圈闪光动画 */
+        .flash-ring {
+            position: absolute;
+            border: 5px solid #ffffff;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 100;
+            animation: whiteFlash 0.2s ease-out forwards;
+            box-shadow: 0 0 25px #ffffff, inset 0 0 15px #ffffff;
+        }
+
+        @keyframes whiteFlash {
+            0% { width: 5px; height: 5px; opacity: 1; transform: translate(-50%, -50%); }
+            100% { width: 140px; height: 140px; opacity: 0; transform: translate(-50%, -50%); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>氢氧化钠与二氧化碳反应微观模拟 (课堂演示版)</h1>
+
+    <div class="mode-switch-container">
+        <button class="mode-btn active" id="modeNaOH" onclick="switchMode('naoh')">NaOH 溶液环境</button>
+        <button class="mode-btn" id="modeWater" onclick="switchMode('water')">纯水环境</button>
+    </div>
+
+    <div class="equation-container" id="equationBox">
+        2NaOH + CO<span class="sub">2</span> &rarr; Na<span class="sub">2</span>CO<span class="sub">3</span> + H<span class="sub">2</span>O
+    </div>
+
+    <div class="main-container">
+        <div class="simulation-area" id="simArea">
+            <div class="legend-box" id="legendBox"></div>
+
+            <div class="beaker">
+                <div class="solution" id="solution"></div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="monitor" id="monitorPanel"></div>
+
+            <div class="btn-container">
+                <button class="action-btn btn-inject" id="btnInject" onclick="injectCO2()">通入 CO₂ 气体</button>
+                <button class="action-btn btn-reset" onclick="resetSimulation()">重置模拟实验</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="comparison-board">
+        <div class="board-title">💡 核心实验原理对比说明</div>
+        <div class="board-row naoh-row">
+            <span class="mode-label" style="color: #c0392b;">NaOH 溶液：</span>
+            <span class="mode-formula" style="color: #c0392b;">CO₂ + 2OH⁻ &rarr; CO₃²⁻ + H₂O</span>
+            <span class="mode-desc">（彻底反应，OH⁻被消耗，生成稳定碳酸根）</span>
+        </div>
+        <div class="board-row water-row">
+            <span class="mode-label" style="color: #2980b9;">纯水环境：</span>
+            <span class="mode-formula" style="color: #2980b9;">CO₂ + H₂O &nbsp;&#8644;&nbsp; H₂CO₃</span>
+            <span class="mode-desc">（可逆反应，生成少量碳酸并伴随自发分解，无净水消耗）</span>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'naoh';
+        let ohCount = 20;
+        let co3Count = 0;
+        let h2oGenerated = 0; 
+        let co2Injected = 0;
+        let h2co3InstantCount = 0; 
+
+        let trailInterval = null;
+        
+        const solution = document.getElementById('solution');
+        const simArea = document.getElementById('simArea');
+        const btnInject = document.getElementById('btnInject');
+        const equationBox = document.getElementById('equationBox');
+        const legendBox = document.getElementById('legendBox');
+        const monitorPanel = document.getElementById('monitorPanel');
+
+        function getRandomSolutionPos() {
+            const x = Math.random() * (320 - 40) + 5;
+            const y = Math.random() * (250 - 40) + 5;
+            return { x, y };
+        }
+
+        function switchMode(mode) {
+            if (currentMode === mode) return;
+            currentMode = mode;
+            document.getElementById('modeNaOH').classList.toggle('active', mode === 'naoh');
+            document.getElementById('modeWater').classList.toggle('active', mode === 'water');
+            resetSimulation();
+        }
+
+        function initExperiment() {
+            solution.innerHTML = '';
+            co2Injected = 0;
+            h2co3InstantCount = 0;
+            btnInject.disabled = false;
+
+            if (currentMode === 'naoh') {
+                ohCount = 20;
+                co3Count = 0;
+                h2oGenerated = 0;
+                equationBox.innerHTML = `2NaOH + CO<span class="sub">2</span> &rarr; Na<span class="sub">2</span>CO<span class="sub">3</span> + H<span class="sub">2</span>O`;
+                
+                for (let i = 0; i < 20; i++) createParticle('Na⁺', 'particle-na');
+                for (let i = 0; i < 20; i++) createParticle('OH⁻', 'particle-oh');
+            } else {
+                equationBox.innerHTML = `CO<span class="sub">2</span> + H<span class="sub">2</span>O &nbsp;<span style="font-size:18px;">&larr;&rarr;</span>&nbsp; H<span class="sub">2</span>CO<span class="sub">3</span>`;
+                
+                // 纯水模式铺设浅蓝色背景水分子
+                for (let i = 0; i < 25; i++) createParticle('H₂O', 'particle-h2o-bg');
+            }
+
+            renderLegend();
+            updateMonitor();
+        }
+
+        function createParticle(text, className) {
+            const p = document.createElement('div');
+            p.className = `particle ${className}`;
+            p.innerHTML = text;
+            const pos = getRandomSolutionPos();
+            p.style.left = pos.x + 'px';
+            p.style.top = pos.y + 'px';
+            solution.appendChild(p);
+            
+            animateBrownianMotion(p);
+            return p;
+        }
+
+        function animateBrownianMotion(el) {
+            setInterval(() => {
+                if (!el.parentNode) return;
+                const currentLeft = parseFloat(el.style.left);
+                const currentTop = parseFloat(el.style.top);
+                
+                let dx = (Math.random() - 0.5) * 8;
+                let dy = (Math.random() - 0.5) * 8;
+
+                let newX = currentLeft + dx;
+                let newY = currentTop + dy;
+
+                if (newX < 5) newX = 5;
+                if (newX > 285) newX = 285;
+                if (newY < 5) newY = 5;
+                if (newY > 215) newY = 215;
+
+                el.style.transition = 'all 0.8s ease-in-out';
+                el.style.left = newX + 'px';
+                el.style.top = newY + 'px';
+            }, 600 + Math.random() * 400);
+        }
+
+        function renderLegend() {
+            if (currentMode === 'naoh') {
+                legendBox.innerHTML = `
+                    <div class="legend-title">微观粒子图例 (NaOH)</div>
+                    <div class="legend-item"><span class="legend-dot" style="background: var(--color-oh); box-shadow: var(--glow-oh);"></span>OH⁻ (红)</div>
+                    <div class="legend-item"><span class="legend-dot" style="background: var(--color-na); box-shadow: var(--glow-na);"></span>Na⁺ (灰)</div>
+                    <div class="legend-item"><span class="legend-dot" style="background: var(--color-co2); box-shadow: var(--glow-co2);"></span>CO₂ (棕)</div>
+                    <div class="legend-item"><span class="legend-dot" style="background: var(--color-co3); box-shadow: var(--glow-co3);"></span>CO₃²⁻ (蓝)</div>
+                    <div class="legend-item"><span class="legend-dot" style="background: var(--color-h2o); box-shadow: var(--glow-h2o);"></span>H₂O (绿色产物)</div>
+                `;
+            } else {
+                legendBox.innerHTML = `
+                    <div class="legend-title">微观粒子图例 (纯水)</div>
+                    <div class="legend-item"><span class="legend-dot" style="background: var(--color-h2o-bg); box-shadow: var(--glow-h2o-bg);"></span>H₂O (浅蓝背景)</div>
+                    <div class="legend-item"><span class="legend-dot" style="background: var(--color-co2); box-shadow: var(--glow-co2);"></span>CO₂ (棕)</div>
+                    <div class="legend-item"><span class="legend-dot" style="background: var(--color-h2co3); box-shadow: var(--glow-h2co3);"></span>H₂CO₃ (淡粉不稳定)</div>
+                `;
+            }
+        }
+
+        function updateMonitor() {
+            if (currentMode === 'naoh') {
+                monitorPanel.innerHTML = `
+                    <div class="monitor-title">实时微观粒子计数</div>
+                    <div class="data-row" style="color: #e74c3c; font-weight: bold;"><span>OH⁻ 剩余数量:</span><span class="data-value">${ohCount}</span></div>
+                    <div class="data-row" style="color: #4a90e2; font-weight: bold;"><span>CO₃²⁻ 生成数量:</span><span class="data-value">${co3Count}</span></div>
+                    <div class="data-row" style="color: #2ecc71; font-weight: bold;"><span>生成 H₂O 数量:</span><span class="data-value">${h2oGenerated}</span></div>
+                    <div class="data-row" style="color: #8b5a2b;"><span>已通入 CO₂ 数量:</span><span class="data-value">${co2Injected}</span></div>
+                `;
+                if (ohCount < 2) {
+                    btnInject.disabled = true;
+                    btnInject.innerText = "OH⁻ 已耗尽 (反应结束)";
+                } else {
+                    btnInject.innerText = "通入 CO₂ 气体";
+                }
+            } else {
+                monitorPanel.innerHTML = `
+                    <div class="monitor-title">实时微观粒子计数</div>
+                    <div class="data-row" style="color: #8b5a2b; font-weight: bold;"><span>CO₂ 溶解数量:</span><span class="data-value">${co2Injected}</span></div>
+                    <div class="data-row" style="color: #ffb6c1; font-weight: bold; text-shadow: 0 0 1px rgba(0,0,0,0.1);"><span>生成碳酸分子数量(瞬时):</span><span class="data-value">${h2co3InstantCount}</span></div>
+                    <div class="water-tip-box">
+                        <strong>提示：</strong>纯水中CO₂可逆生成少量H₂CO₃，无OH⁻消耗，无CO₃²⁻和净水生成。
+                    </div>
+                `;
+                btnInject.innerText = "通入 CO₂ 气体";
+            }
+        }
+
+        function spawnTrail(x, y) {
+            const trail = document.createElement('div');
+            trail.className = 'trail-particle';
+            trail.style.left = x + 'px';
+            trail.style.top = y + 'px';
+            simArea.appendChild(trail);
+            setTimeout(() => trail.remove(), 350);
+        }
+
+        function injectCO2() {
+            btnInject.disabled = true;
+
+            const co2 = document.createElement('div');
+            co2.className = 'particle particle-co2';
+            co2.innerHTML = 'CO₂';
+            
+            const startX = 640; 
+            const startY = Math.random() * 120 + 150;
+            co2.style.left = startX + 'px';
+            co2.style.top = startY + 'px';
+            simArea.appendChild(co2);
+
+            const endX = 390; 
+            const endY = 270;
+
+            trailInterval = setInterval(() => {
+                const rect = co2.getBoundingClientRect();
+                const areaRect = simArea.getBoundingClientRect();
+                const currentX = rect.left - areaRect.left + 15; 
+                const currentY = rect.top - areaRect.top + 15;
+                spawnTrail(currentX, currentY);
+            }, 25);
+
+            setTimeout(() => {
+                co2.style.transition = 'all 1.2s cubic-bezier(0.1, 0.8, 0.2, 1)';
+                co2.style.left = endX + 'px';
+                co2.style.top = endY + 'px';
+            }, 40);
+
+            setTimeout(() => {
+                clearInterval(trailInterval);
+                co2Injected += 1;
+
+                if (currentMode === 'naoh') {
+                    const ohParticles = Array.from(solution.getElementsByClassName('particle-oh'));
+                    if (ohParticles.length >= 2) {
+                        const oh1 = ohParticles[ohParticles.length - 1];
+                        const oh2 = ohParticles[ohParticles.length - 2];
+
+                        oh1.style.transform = 'scale(1.3)';
+                        oh2.style.transform = 'scale(1.3)';
+                        co2.style.transform = 'scale(1.3)';
+
+                        setTimeout(() => {
+                            triggerFlashAnimation(co2);
+                            co2.remove(); oh1.remove(); oh2.remove();
+
+                            createParticle('CO₃²⁻', 'particle-co3');
+                            createParticle('H₂O', 'particle-h2o');
+
+                            ohCount -= 2; co3Count += 1; h2oGenerated += 1;
+                            updateMonitor();
+                            if (ohCount >= 2) btnInject.disabled = false;
+                        }, 300);
+                    }
+                } else {
+                    // 纯水重构模式
+                    co2.style.transform = 'scale(1.3)';
+                    setTimeout(() => {
+                        triggerFlashAnimation(co2);
+                        
+                        const rect = co2.getBoundingClientRect();
+                        const solRect = solution.getBoundingClientRect();
+                        const birthX = rect.left - solRect.left;
+                        const birthY = rect.top - solRect.top;
+                        
+                        co2.remove();
+
+                        // 瞬时淡粉色碳酸分子生成
+                        const h2co3 = document.createElement('div');
+                        h2co3.className = 'particle particle-h2co3';
+                        h2co3.innerHTML = 'H₂CO₃';
+                        h2co3.style.left = birthX + 'px';
+                        h2co3.style.top = birthY + 'px';
+                        solution.appendChild(h2co3);
+
+                        h2co3InstantCount += 1;
+                        updateMonitor();
+                        btnInject.disabled = false; 
+
+                        animateBrownianMotion(h2co3);
+
+                        // 模拟碳酸在水中的快速可逆分解（自动变透明、缩小、销毁）
+                        setTimeout(() => {
+                            h2co3.style.opacity = '0';
+                            h2co3.style.transform = 'scale(0.5)';
+                            
+                            setTimeout(() => {
+                                h2co3.remove();
+                                h2co3InstantCount -= 1;
+                                updateMonitor();
+                            }, 3000);
+                        }, 800);
+
+                    }, 300);
+                }
+            }, 1200);
+        }
+
+        function triggerFlashAnimation(anchorElement) {
+            const rect = anchorElement.getBoundingClientRect();
+            const areaRect = simArea.getBoundingClientRect();
+            const flashX = rect.left - areaRect.left + 15;
+            const flashY = rect.top - areaRect.top + 15;
+
+            const flash = document.createElement('div');
+            flash.className = 'flash-ring';
+            flash.style.left = flashX + 'px';
+            flash.style.top = flashY + 'px';
+            simArea.appendChild(flash);
+
+            setTimeout(() => flash.remove(), 200);
+        }
+
+        function resetSimulation() {
+            if(trailInterval) clearInterval(trailInterval);
+            initExperiment();
+        }
+
+        window.onload = initExperiment;
+    </script>
+</body>
+</html>
